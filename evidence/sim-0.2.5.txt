@@ -1,0 +1,85 @@
+== s1_multi_ai_handoff: Split + deps + parallel + Gemini(agy)->Claude handoff + reviewer-requested fix.
+  [PASS] run completed
+  [PASS] all outputs incl. reviewer fix merged
+  [PASS] deps respected (api/ui start after base ends)
+  [PASS] api & ui ran in parallel
+  [PASS] per-task agent honoured (api=claude, ui=agy)
+  [PASS] review ran twice (fix round + final acceptance)
+  [PASS] notified
+== s2_permission_stuck: agy hangs on a prompt / is refused and exits 0 -> timeout or no-change -> fallback to claude.
+  [PASS] run completed despite stuck/refused agent
+  [PASS] both switched to fallback claude on attempt 2
+  [PASS] hung agent was killed (no leftover process)
+  [PASS] stall bounded by agent_timeout
+== s3_conflict:
+  [PASS] run completed after merge conflict
+  [PASS] both sides' work survived
+  [PASS] conflict cost exactly one retry
+  [PASS] user's main checkout untouched
+== s4_fake_completion:
+  [PASS] broken output reworked, run completed
+  [PASS] broken file never reached result branch
+  [PASS] rework took 2 attempts
+  [PASS] reviewer unusable -> FAILED, not completed
+  [PASS] reason recorded
+  [PASS] failure notified
+== s5_crash_and_watchdog:
+  [PASS] agents outlive coordinator (orphans exist before watchdog)
+  [PASS] watchdog detects dead coordinator and resumes
+  [PASS] orphan agents killed by recovery
+  [PASS] run completed after crash
+  [PASS] no task merged twice
+  [PASS] watchdog quiet once finished
+== s5b_crash_right_after_merge: Kill exactly between git merge commit and DB update (worst case for duplicate work).
+    (killed with task status=running, run=running)
+  [PASS] completed
+  [PASS] merged once, not redone
+== s6_admission_spacing: Heavy starts are spaced machine-wide so MemAvailable reflects the previous start.
+  [PASS] completed with spaced starts
+  [PASS] every heavy start >= spacing apart
+== s6b_no_memory: No memory at all: never force-start an agent; WAIT_RESOURCE, then BLOCKED + notification.
+  [PASS] BLOCKED failure after resource wait
+  [PASS] no AI was ever started
+  [PASS] WAIT_RESOURCE visible in events
+  [PASS] failure notified
+== s7_reboot:
+  [PASS] watchdog resumes after reboot
+  [PASS] run completed
+  [PASS] reused pid not killed
+== s8_hung_coordinator: Coordinator alive but frozen (e.g. stuck syscall / deadlock): can the watchdog tell?
+  [PASS] watchdog kills frozen coordinator and resumes
+  [PASS] run completed after hang
+== s9_resume_crash_loop: The resumed coordinator itself crashes during startup (e.g. git broken / disk full) every time.
+  [PASS] watchdog eventually gives up and notifies
+== s10_planner_hang:
+  [PASS] hung planner -> failed with reason (bounded)
+  [PASS] bounded by 3 x agent_timeout
+  [PASS] failure notified
+== s11_long_phase_keeps_heartbeat: T02: a legitimately long planner call must not look like a hung coordinator.
+  [PASS] watchdog never killed the busy coordinator
+  [PASS] run completed by the original coordinator
+== s12_concurrent_watchdogs: T05: three watchdogs fire at once after a crash -> exactly one recovery, budget charged once.
+  [PASS] exactly one watchdog resumed
+  [PASS] completed, budget charged once
+  [PASS] no double merge
+== s13_readonly_violation: T09: a read-only task whose AI writes files is rejected; nothing reaches the result branch.
+  [PASS] run failed (task kept violating read-only)
+  [PASS] violation recorded
+  [PASS] nothing merged
+== s14_stop: T13: a person stops a run: agents die, the watchdog never revives it.
+  [PASS] coordinator exited
+  [PASS] agents stopped
+  [PASS] watchdog leaves a stopped run alone
+== s15_all_roles_fallback: T07: claude (planner + reviewer + one worker task) is down -> agy takes over every role.
+  [PASS] run completed with primary AI down
+  [PASS] planner, worker and reviewer all served by agy
+== s16_all_ais_down: T07: every AI down -> clear failure, bounded, notified.
+  [PASS] failed with planning reason
+  [PASS] failure notified
+== s17_two_runs_share_machine_budget: T08: two runs in two repos at once share one machine ledger; memory fits ONE agent at a time.
+  [PASS] 0991131d completed
+  [PASS] b38503db completed
+  [PASS] no two agents ran at once across both runs
+
+62/62 checks passed
+sim exit=0

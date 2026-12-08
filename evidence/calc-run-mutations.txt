@@ -1,0 +1,8 @@
+CAUGHT        RUN2a     caches committed with the work
+          E       AssertionError: ['README', '__pycache__/calc.cpython-313.pyc', 'calc.py']
+CAUGHT        RUN2b     planner not told the verify command / dependency rule
+          E       assert 'python3 -m unittest discover -s tests -v' in 'You are the planner of an automated multi-AI cod
+CAUGHT        RUN2c     worker not told the verify command
+          E       AssertionError: assert ([Job(dispatch_id='33e0dc4303', task_id='5c4904c8.a', agent='x', prompt='You ar
+
+3/3 mutations caught

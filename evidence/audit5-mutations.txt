@@ -1,0 +1,32 @@
+CAUGHT        AUD1      terminal run can be resumed (re-review + 2nd notification)
+          E       sqlite3.IntegrityError: run is terminal
+CAUGHT        AUD3      watchdog releases the run lock before claiming
+          E       assert [True] == [False]
+CAUGHT        AUD4a     stop overwrites a finished run
+          E       Failed: DID NOT RAISE SystemExit
+CAUGHT        AUD4b     stop crashes if the coordinator just exited
+          E                   ProcessLookupError: [Errno 3] No such process
+CAUGHT        AUD5      planner and reviewer share one timeout
+          E       AssertionError: assert ('bad_output' == 'timeout'
+CAUGHT        AUD6      on_finish rendered with str.format
+          E       KeyError: '"text"'
+CAUGHT        AUD7      brain log names collide within a second
+          E       AssertionError: assert 1 == 3
+CAUGHT        AUD8      RunLock never closes its fd
+          E       AssertionError: assert 18 <= (15 + 1)
+CAUGHT        A1        watchdog killpg()s a coordinator that is not a group leader
+          E                   subprocess.TimeoutExpired: Command '['/usr/local/bin/python3', '-c', "import fcntl,time; f
+CAUGHT        A2        refused resume re-approves the (tampered) config
+          E       AssertionError: assert 'd2597c75ccd4...79260d22e1b6e' == '6d841f92079a...bfde47d9c7c0e'
+CAUGHT        A4        timed-out task worktree removed under its worker
+          E       AssertionError: worktree removed while the worker thread may still be inside it
+MISSED        A4b       cancelled job still runs git add/commit
+          
+CAUGHT        A5        echo detection by verbatim prompt text
+          E       Failed: DID NOT RAISE BrainError
+
+12/13 mutations caught, 1 MISSED
+CAUGHT        A4b       cancelled job still runs git add/commit
+          E       Failed: DID NOT RAISE RuntimeError
+
+1/1 mutations caught

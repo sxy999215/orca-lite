@@ -1,0 +1,25 @@
+F.                                                                       [100%]
+=================================== FAILURES ===================================
+_____________ test_stop_kills_orphan_agents_of_a_dead_coordinator ______________
+
+tmp_path = PosixPath('/tmp/pytest-of-root/pytest-1064/test_stop_kills_orphan_agents_0')
+
+    def test_stop_kills_orphan_agents_of_a_dead_coordinator(tmp_path):
+        repo = make_repo(tmp_path)
+        store = Store(os.path.join(state_root(repo), "state.db"))
+        rid = store.create_run("g")
+        p = _agent(os.path.join(state_root(repo), rid))  # coordinator is dead: nobody holds the run lock
+        try:
+            main(["--repo", repo, "stop", rid])
+            assert store.run(rid)["status"] == "stopped"
+>           assert _gone(p), "orphan agent still running after stop"
+E           AssertionError: orphan agent still running after stop
+E           assert False
+E            +  where False = _gone(<Popen: returncode: None args: ['sleep', '60']>)
+
+tests/test_stop_orphans.py:38: AssertionError
+----------------------------- Captured stdout call -----------------------------
+run d891e718 stopped
+=========================== short test summary info ============================
+FAILED tests/test_stop_orphans.py::test_stop_kills_orphan_agents_of_a_dead_coordinator
+1 failed, 1 passed in 5.92s

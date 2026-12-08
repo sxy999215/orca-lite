@@ -1,0 +1,118 @@
+== [1] e2e: 1. A small goal runs to completion: planning -> 2 dependent tasks -> final review asks for a fix -> fix -> done.
+  [PASS] run completes
+  [PASS] all tasks + review fix-up present in result
+  [PASS] dependency order held (a starts before b)
+  [PASS] each task merged exactly once
+  [PASS] notification sent once
+  [PASS] report written in the external state dir
+  [PASS] project untouched: only the config is untracked
+== [1] e2e_diamond: 1b. Diamond DAG base -> (left, right) -> top; every dependent sees its deps' files.
+  [PASS] completed
+  [PASS] top starts only after BOTH left and right end
+  [PASS] left and right ran in parallel
+  [PASS] all 4 files merged
+== [1] e2e_mixed_failures: 1c. One run hits everything at once: fake completion, refusal (exit 0), hang, and a reviewer fix round.
+  [PASS] completed despite 3 kinds of failure
+  [PASS] every output incl. reviewer fix merged
+  [PASS] secretly broken file never merged
+  [PASS] no agent left running
+  [PASS] notified exactly once
+== [1] e2e_concurrency_cap: 1d. 6 independent tasks with max_concurrent=2: never more than 2 agents at once, but really parallel.
+  [PASS] completed
+  [PASS] peak concurrency is exactly 2
+  [PASS] 6 tasks merged once each
+== [1] e2e_hostile_goal: 1e. Goal text with shell metacharacters, quotes and Chinese: never executed, kept verbatim in the report.
+  [PASS] completed
+  [PASS] nothing in the goal was executed
+  [PASS] goal stored verbatim
+  [PASS] goal appears verbatim in report.md
+  [PASS] hook got status and rid
+== [1] e2e_two_runs_same_repo: 1f. Two runs one after the other in the same repo share one state dir and never mix.
+  [PASS] both runs completed
+  [PASS] separate result branches
+  [PASS] one state dir, two run dirs
+  [PASS] two notifications
+== [1] e2e_failed_run_keeps_work: 1g. 0.3.0: every attempt writes real code and then fails -> the run fails, but every attempt's work is kept.
+  [PASS] run failed (task never succeeded)
+  [PASS] one saved ref per failed attempt, none for the good task
+  [PASS] saved work readable
+  [PASS] report lists every saved ref
+  [PASS] refs are not branches (git branch stays clean)
+  [PASS] recoverable with git checkout -b
+== [2] crash_resume: 2. Coordinator is SIGKILLed mid-run; the watchdog runs in a different environment (other HOME and
+  [PASS] watchdog in another env finds the same run and resumes it
+  [PASS] watchdog did NOT create a second state dir
+  [PASS] run completes after resume
+  [PASS] no task merged twice
+  [PASS] watchdog quiet once finished
+== [2] crash_in_planning: 2b. Coordinator killed while the planner is thinking -> resumed elsewhere -> plans again -> completes.
+  [PASS] resumed by a watchdog in another env
+  [PASS] completed
+  [PASS] no state split
+  [PASS] orphaned planner was killed (no live agent)
+== [2] crash_in_review: 2c. Coordinator killed during the final review -> resumed -> reviews again -> exactly one notification.
+  [PASS] resumed
+  [PASS] completed
+  [PASS] review ran again after the crash
+  [PASS] exactly one notification
+  [PASS] task merged once
+== [2] crash_then_project_wiped: 2d. Coordinator dies, then someone runs `git clean -fdx` + `rm -rf .orca-lite` in the project (which also
+  [PASS] config gone -> watchdog refuses, resumes nothing
+  [PASS] run state survived the wipe
+  [PASS] config restored -> resumed
+  [PASS] completed with all work
+  [PASS] no double merge
+  [PASS] no state split
+== [2] crash_twice: 2e. The coordinator crashes, the resumed one crashes again mid-task; a third one finishes. Budget = 2.
+  [PASS] both crashes resumed
+  [PASS] completed, resumes == 2
+  [PASS] each task merged exactly once
+  [PASS] no state split
+== [2] crash_three_watchdogs_three_envs: 2f. Three watchdogs fire at once, each with a different environment -> exactly one recovery.
+  [PASS] exactly one resumed
+  [PASS] completed, budget charged once
+  [PASS] no state split
+== [2] crash_then_stop: 2g. Coordinator dies; the user stops the run from another shell (other env); the watchdog must not revive it.
+  [PASS] stop works on a dead coordinator
+  [PASS] orphan agents killed by stop
+  [PASS] watchdog leaves it stopped
+  [PASS] no state split
+== [3] layouts: 3. Where state goes for each repo layout, and that a second process agrees.
+  [PASS] plain: run completes
+  [PASS] plain: state outside project, pinned in .git
+  [PASS] worktree: run completes
+  [PASS] worktree: .git is a file and the pin is in the real git dir
+  [PASS] worktree: a process with another env finds the same state
+  [PASS] submodule: run completes
+  [PASS] submodule: pin in the sub's real git dir
+  [PASS] legacy: run completes
+  [PASS] legacy: state stays in <repo>/.orca-lite
+== [3] layout_odd_path: 3b. Repo dir name with spaces, Chinese, parentheses and a quote.
+  [PASS] completed
+  [PASS] state dir named after the project, outside it
+  [PASS] project untouched
+== [3] layout_symlink: 3c. Started through a symlink, crashed, resumed through the real path in another env: one state.
+  [PASS] symlink and real path map to one state dir
+  [PASS] resumed via the real path
+  [PASS] completed
+  [PASS] no state split
+== [3] layout_same_name_concurrent: 3d. Two different projects both called `app`, running at the same time.
+  [PASS] both completed
+  [PASS] distinct state dirs, both named app-*
+  [PASS] each state.db holds only its own run
+== [3] layout_worktrees_concurrent: 3e. Main checkout and two worktrees of ONE repository, all running at the same time.
+  [PASS] all three completed
+  [PASS] three distinct state dirs
+  [PASS] three result branches, each complete
+  [PASS] no checkout touched
+== [3] layout_bad_pin: 3f. Pin file damaged: empty, or pointing to a deleted dir. A run must still work.
+  [PASS] empty pin: run completes
+  [PASS] empty pin: rewritten
+  [PASS] pin to a deleted dir: recreated, run completes
+== [3] layout_worktree_crash: 3g. Crash inside a git worktree (.git is a file); watchdog with another env resumes it.
+  [PASS] resumed
+  [PASS] completed
+  [PASS] no state split
+
+94/94 checks passed
+quick exit=0

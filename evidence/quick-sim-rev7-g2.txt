@@ -1,0 +1,41 @@
+== [2] crash_resume: 2. Coordinator is SIGKILLed mid-run; the watchdog runs in a different environment (other HOME and
+  [PASS] watchdog in another env finds the same run and resumes it
+  [PASS] watchdog did NOT create a second state dir
+  [PASS] run completes after resume
+  [PASS] no task merged twice
+  [PASS] watchdog quiet once finished
+== [2] crash_in_planning: 2b. Coordinator killed while the planner is thinking -> resumed elsewhere -> plans again -> completes.
+  [PASS] resumed by a watchdog in another env
+  [PASS] completed
+  [PASS] no state split
+  [PASS] orphaned planner was killed (no live agent)
+== [2] crash_in_review: 2c. Coordinator killed during the final review -> resumed -> reviews again -> exactly one notification.
+  [PASS] resumed
+  [PASS] completed
+  [PASS] review ran again after the crash
+  [PASS] exactly one notification
+  [PASS] task merged once
+== [2] crash_then_project_wiped: 2d. Coordinator dies, then someone runs `git clean -fdx` + `rm -rf .orca-lite` in the project (which also
+  [PASS] config gone -> watchdog refuses, resumes nothing
+  [PASS] run state survived the wipe
+  [PASS] config restored -> resumed
+  [PASS] completed with all work
+  [PASS] no double merge
+  [PASS] no state split
+== [2] crash_twice: 2e. The coordinator crashes, the resumed one crashes again mid-task; a third one finishes. Budget = 2.
+  [PASS] both crashes resumed
+  [PASS] completed, resumes == 2
+  [PASS] each task merged exactly once
+  [PASS] no state split
+== [2] crash_three_watchdogs_three_envs: 2f. Three watchdogs fire at once, each with a different environment -> exactly one recovery.
+  [PASS] exactly one resumed
+  [PASS] completed, budget charged once
+  [PASS] no state split
+== [2] crash_then_stop: 2g. Coordinator dies; the user stops the run from another shell (other env); the watchdog must not revive it.
+  [PASS] stop works on a dead coordinator
+  [PASS] orphan agents killed by stop
+  [PASS] watchdog leaves it stopped
+  [PASS] no state split
+
+31/31 checks passed
+exit=0

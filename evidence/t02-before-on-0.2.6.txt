@@ -1,0 +1,33 @@
+F                                                                        [100%]
+=================================== FAILURES ===================================
+___________ test_t02_run_ending_during_admission_blocks_the_dispatch ___________
+
+    def test_t02_run_ending_during_admission_blocks_the_dispatch():
+        """The run becomes terminal WHILE dispatch is waiting on admission: start_dispatch itself must refuse."""
+        class Brain2(FBrain):
+            def plan(self, goal, agent, fb=""):
+                return [{"id": "a", "title": "a", "spec": "s", "deps": []}]
+        store, ex = Store(), FEx(hang=True)
+        flip = {"on": False}
+    
+        def admit(token=""):
+            if flip["on"] and token.startswith("task:"):
+                store.finish_run(c.rid, "failed", "ended concurrently")  # e.g. a person / watchdog, at this instant
+            return True, ""
+        c = Coordinator.start(store, "g", Config(agents=("x",), default_agent="x"), ex, FWS(), Brain2(),
+                              runner=Inline(), admit=admit, **QUIET)
+        c.tick()
+        c.tick()  # planned; task a ready
+        flip["on"] = True
+        c.tick()
+>       assert ex.jobs == [], "a task was dispatched into a run that had already ended"
+E       AssertionError: a task was dispatched into a run that had already ended
+E       assert [Job(dispatch...', branch='')] == []
+E         
+E         Left contains one more item: Job(dispatch_id='68178443f7', task_id='f7f6cbd7.a', agent='x', prompt='You are one worker in an automated multi-AI bui...inished, print a 1-3 sentence summary of what you changed as your final output.', readonly=False, path='/x', branch='')
+E         Use -v to get more diff
+
+tests/test_s026.py:179: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_s026.py::test_t02_run_ending_during_admission_blocks_the_dispatch
+1 failed, 10 deselected in 0.28s

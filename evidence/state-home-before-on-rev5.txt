@@ -1,0 +1,14 @@
+
+==================================== ERRORS ====================================
+__________________ ERROR collecting tests/test_state_home.py ___________________
+ImportError while importing test module '/tmp/v026r5/orca-lite/tests/test_state_home.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+/usr/local/lib/python3.13/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/test_state_home.py:6: in <module>
+    from orca_lite.runtime import Git, state_root
+E   ImportError: cannot import name 'state_root' from 'orca_lite.runtime' (/tmp/v026r5/orca-lite/orca_lite/runtime.py)
+!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!
+1 error in 0.17s

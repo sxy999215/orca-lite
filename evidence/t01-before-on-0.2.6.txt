@@ -1,0 +1,102 @@
+FFFFFF                                                                   [100%]
+=================================== FAILURES ===================================
+________ test_t01_deadline_between_check_and_spawn_never_runs_the_agent ________
+
+tmp_path = PosixPath('/tmp/pytest-of-root/pytest-401/test_t01_deadline_between_chec0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7f43413803e0>
+
+    def test_t01_deadline_between_check_and_spawn_never_runs_the_agent(tmp_path, monkeypatch):
+        import orca_lite.runtime as rt
+        repo = make_repo(tmp_path)
+        store, rid = one_task_run(repo)
+        g = Git(repo)
+        g.init(rid)
+        job = Job(store.start_dispatch(f"{rid}.a"), f"{rid}.a", "x", "p")
+        g.prepare(job)
+        marker = tmp_path / "agent-ran"
+        real = rt.run_agent
+    
+        def deadline_fires_now(*a, **kw):  # the coordinator's deadline lands right after the worker's last check
+            if hasattr(job, "cancel"):
+                job.cancel(rt.kill_group)
+            else:  # 0.2.6: flag + pidfile kill (nothing to kill yet)
+                job.cancelled = True
+                g.kill_phase(job.dispatch_id)
+            return real(*a, **kw)
+        monkeypatch.setattr(rt, "run_agent", deadline_fires_now)
+        o = Threads({"x": {"cmd": ["sh", "-c", f"touch {marker}; echo hi > f.txt"]}}, g, 30)._work(job)
+>       assert not marker.exists(), "the agent was started after the job had been cancelled"
+E       AssertionError: the agent was started after the job had been cancelled
+E       assert not True
+E        +  where True = exists()
+E        +    where exists = PosixPath('/tmp/pytest-of-root/pytest-401/test_t01_deadline_between_chec0/agent-ran').exists
+
+tests/test_s026.py:204: AssertionError
+_____________ test_t01_cancel_kills_a_process_that_already_started _____________
+
+tmp_path = PosixPath('/tmp/pytest-of-root/pytest-401/test_t01_cancel_kills_a_proces0')
+
+    def test_t01_cancel_kills_a_process_that_already_started(tmp_path):
+>       from orca_lite.coordinator import CancelToken
+E       ImportError: cannot import name 'CancelToken' from 'orca_lite.coordinator' (/tmp/v026/orca-lite/orca_lite/coordinator.py)
+
+tests/test_s026.py:209: ImportError
+_______________ test_t01_phase_expiry_cancels_the_brain_attempt ________________
+
+tmp_path = PosixPath('/tmp/pytest-of-root/pytest-401/test_t01_phase_expiry_cancels_0')
+
+    def test_t01_phase_expiry_cancels_the_brain_attempt(tmp_path):
+        """Planner attempt abandoned at its deadline: its token is cancelled, so a late spawn is impossible."""
+>       from orca_lite.coordinator import CancelToken
+E       ImportError: cannot import name 'CancelToken' from 'orca_lite.coordinator' (/tmp/v026/orca-lite/orca_lite/coordinator.py)
+
+tests/test_s026.py:223: ImportError
+________ test_t01_cancel_stops_merge_and_final_verify_processes[merge] _________
+
+tmp_path = PosixPath('/tmp/pytest-of-root/pytest-401/test_t01_cancel_stops_merge_an0')
+stage = 'merge'
+
+    @pytest.mark.parametrize("stage", ["merge", "final"])
+    def test_t01_cancel_stops_merge_and_final_verify_processes(tmp_path, stage):
+>       from orca_lite.coordinator import CancelToken
+E       ImportError: cannot import name 'CancelToken' from 'orca_lite.coordinator' (/tmp/v026/orca-lite/orca_lite/coordinator.py)
+
+tests/test_s026.py:245: ImportError
+________ test_t01_cancel_stops_merge_and_final_verify_processes[final] _________
+
+tmp_path = PosixPath('/tmp/pytest-of-root/pytest-401/test_t01_cancel_stops_merge_an1')
+stage = 'final'
+
+    @pytest.mark.parametrize("stage", ["merge", "final"])
+    def test_t01_cancel_stops_merge_and_final_verify_processes(tmp_path, stage):
+>       from orca_lite.coordinator import CancelToken
+E       ImportError: cannot import name 'CancelToken' from 'orca_lite.coordinator' (/tmp/v026/orca-lite/orca_lite/coordinator.py)
+
+tests/test_s026.py:245: ImportError
+___________ test_t01_resource_released_only_after_processes_are_gone ___________
+
+    def test_t01_resource_released_only_after_processes_are_gone():
+        """Phase expiry: the attempt's processes are killed BEFORE its memory hold is returned."""
+        from test_r024 import HangRunner
+        import orca_lite.coordinator as co
+        order = []
+    
+        class Adm:
+            def __call__(self, token=""):
+                return True, ""
+    
+            def release(self, token=""):
+                order.append(("release", token))
+>       real_cancel = co.CancelToken.cancel
+                      ^^^^^^^^^^^^^^
+E       AttributeError: module 'orca_lite.coordinator' has no attribute 'CancelToken'
+
+tests/test_s026.py:282: AttributeError
+=========================== short test summary info ============================
+FAILED tests/test_s026.py::test_t01_deadline_between_check_and_spawn_never_runs_the_agent
+FAILED tests/test_s026.py::test_t01_cancel_kills_a_process_that_already_started
+FAILED tests/test_s026.py::test_t01_phase_expiry_cancels_the_brain_attempt - ...
+FAILED tests/test_s026.py::test_t01_cancel_stops_merge_and_final_verify_processes[merge]
+FAILED tests/test_s026.py::test_t01_cancel_stops_merge_and_final_verify_processes[final]
+FAILED tests/test_s026.py::test_t01_resource_released_only_after_processes_are_gone
+6 failed, 11 deselected in 0.46s

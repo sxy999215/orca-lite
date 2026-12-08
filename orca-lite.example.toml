@@ -1,0 +1,52 @@
+# 复制到项目根目录，改名为 orca-lite.toml。改完先跑 `orca-lite check`：它会对每个 agent 做一次真实的最小调用。
+
+[run]
+max_concurrent = 1          # 同时干活的 AI 数。小内存机器先用 1，实测内存后再调高
+max_attempts = 3            # 单个任务最多尝试次数，超过即判失败
+max_review_rounds = 2       # 总审最多追加几轮修复；之后仍须通过最终验收，否则判失败
+agent_timeout = 1800        # 单次 AI 调用超时（秒）；agy 写代码慢可调到 3600；也可在 [agents.x] 里单独设 timeout
+planner_timeout = 0         # 0 = 沿用 agent_timeout
+reviewer_timeout = 0
+# 空项目第一批任务可能还没有 tests 目录，写成“没有测试目录时直接通过”，测试任务合并后再真正生效：
+#   verify = "[ ! -d tests ] || python3 -m unittest discover -s tests -v"
+verify = "python3 -m pytest -q"   # 必填。每个任务、每次合并、交付前的最终提交都要跑通；故意不测才写 "none"（结果会标 UNTESTED）
+verify_timeout = 0          # 0 = 沿用 agent_timeout
+setup = ""                  # 每个新 worktree 先执行，补齐 git 不跟踪的依赖，如 "npm ci" 或 "ln -sfn /srv/venv .venv"；产物不提交、不清理
+require_changes = true      # AI 没改任何文件就算失败（只读任务除外）
+
+# 资源（整台机器共享，多个 run 之间也互斥）
+min_free_mb = 1024          # 给系统保留的内存
+agent_mem_mb = 1024         # 每启动一个 AI 预计占用；可用内存 < 保留 + 预计 时不启动，进入 WAIT_RESOURCE（不扣重试次数）
+admission_spacing = 10      # 两次重负载启动至少间隔几秒，让内存读数反映上一个进程
+resource_wait_max = 3600    # 等资源超过这么久判 BLOCKED 失败并通知
+
+# 巡逻（cron 每 3 分钟跑一次 orca-lite watchdog）
+stale_after = 120           # 主循环心跳停止多少秒算假死（主循环不再被长调用阻塞，正常心跳间隔约 1 秒）
+max_resumes = 5             # 最多自动恢复几次（每次恢复前在事务里先扣）
+claim_ttl = 300             # 恢复声明有效期：巡逻拉起的进程须在此时间内接管
+
+# 结束通知：占位符 {rid} {status} {report} {notify_id} 会自动加引号，不要再在外面套引号；
+# 其他花括号（比如 JSON）原样保留。环境变量 ORCA_NOTIFY_ID 与 {notify_id} 相同。
+# 投递语义是“至少一次”：失败后按 1、2、4…分钟退避重试（上限 1 小时，最多 notify_attempts 次）。
+# 下面这条会先按 notify_id 查重，已发过就不再创建，因此重投也不会产生重复的 issue。
+on_finish = "n=$(gh issue list --state all --search {notify_id} --json number --jq length) && { [ \"$n\" != 0 ] || gh issue create --title \"orca-lite $ORCA_NOTIFY_ID\" --body-file {report}; }"
+notify_attempts = 8
+
+[roles]
+planner = "claude"     # 拆任务
+worker = "agy"         # 默认干活的 AI（规划时可以按任务指定 agent）
+reviewer = "claude"    # 总审
+
+# 不内置任何默认 agent：命令按本机 `--help` 写，再用 `orca-lite check` 实测。
+# 下面两条带了绕过权限确认的参数（这是本项目所有者定的规则：无人值守时 CLI 不能停下来等确认）。
+# 注意：worktree 只隔离目录，不是安全沙箱；需要硬隔离请用单独的系统用户或容器运行。
+
+# Claude Code：-p 是“非交互打印模式”开关，prompt 从 stdin 传入（cmd 里不写 {prompt}）
+[agents.claude]
+cmd = ["claude", "-p", "--dangerously-skip-permissions"]
+fallback = "agy"            # 这个 AI 本身出故障（额度/认证/网络/超时/退出码/没改文件…）时换 agy；不允许形成环
+
+# agy（Gemini）：-p 后面必须紧跟 prompt，其他参数放在 -p 前面
+[agents.agy]
+cmd = ["agy", "--dangerously-skip-permissions", "-p", "{prompt}"]
+# 若想 agy 出故障时换 claude，就在这里写 fallback = "claude"，并删掉上面 claude 的 fallback（互为备用会形成环，被拒绝）

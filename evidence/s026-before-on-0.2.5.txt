@@ -1,0 +1,177 @@
+FFFFFFFF                                                                 [100%]
+=================================== FAILURES ===================================
+__________________ test_s01_resume_clears_old_phase_deadline ___________________
+
+    def test_s01_resume_clears_old_phase_deadline():
+        store = Store()
+        rid = store.create_run("g")
+        store.add_tasks(rid, [{"id": f"{rid}.a", "title": "a", "spec": "s", "deps": [], "agent": "a"}], status="running")
+        store.set_run(rid, phase="merging", phase_deadline=500.0, instance="dead")  # dead instance, deadline long past
+        c = resume(store, rid, Config(agents=("a",), default_agent="a"), FEx(), FWS(), FBrain(), runner=Inline(),
+                   clock=lambda: 10_000.0, **QUIET)
+>       assert store.run(rid)["phase_deadline"] is None
+E       assert 500.0 is None
+
+tests/test_s026.py:25: AssertionError
+_____________________ test_s02_no_dispatch_after_terminal ______________________
+
+    def test_s02_no_dispatch_after_terminal():
+        class Brain2(FBrain):
+            def plan(self, goal, agent, fb=""):
+                return [{"id": "a", "title": "a", "spec": "s", "deps": []}, {"id": "b", "title": "b", "spec": "s", "deps": ["a"]}]
+        store, clock = Store(), [0.0]
+        ex = FEx(hang=True)
+        c = Coordinator.start(store, "g", Config(agents=("x",), default_agent="x"), ex, FWS(), Brain2(),
+                              runner=Inline(), clock=lambda: clock[0], **QUIET)
+        for _ in range(3):
+            clock[0] += 1
+            c.tick()                                   # planned, task a dispatched
+        store.finish_run(c.rid, "failed", "BLOCKED: waited too long for resources")  # e.g. ended inside settle
+        store.db.execute("UPDATE tasks SET status='ready', current_dispatch=NULL WHERE id=?", (f"{c.rid}.b",))
+        before = len(ex.jobs)
+        run_snapshot = store.run(c.rid)
+        c.dispatch(run_snapshot)
+>       assert len(ex.jobs) == before, "dispatched a task after the run was already terminal"
+E       AssertionError: dispatched a task after the run was already terminal
+E       assert 2 == 1
+E        +  where 2 = len([Job(dispatch_id='5d02729722', task_id='665a62bb.a', agent='x', prompt='You are one worker in an automated multi-AI bu...nished, print a 1-3 sentence summary of what you changed as your final output.', readonly=False, path='/x', branch='')])
+E        +    where [Job(dispatch_id='5d02729722', task_id='665a62bb.a', agent='x', prompt='You are one worker in an automated multi-AI bu...nished, print a 1-3 sentence summary of what you changed as your final output.', readonly=False, path='/x', branch='')] = <test_r024.FEx object at 0x7fdf20abcb90>.jobs
+
+tests/test_s026.py:48: AssertionError
+_____________ test_s03_cancelled_worker_never_commits_or_verifies ______________
+
+tmp_path = PosixPath('/tmp/pytest-of-root/pytest-289/test_s03_cancelled_worker_neve0')
+
+    def test_s03_cancelled_worker_never_commits_or_verifies(tmp_path):
+        repo = make_repo(tmp_path)
+        store, rid = one_task_run(repo)
+        marker = tmp_path / "verify-ran"
+        g = Git(repo, verify=f"touch {marker}")
+        g.init(rid)
+        job = Job(store.start_dispatch(f"{rid}.a"), f"{rid}.a", "x", "p")
+        g.prepare(job)
+        ex = Threads({"x": {"cmd": ["sh", "-c", "sleep 1; echo done > out.txt"]}}, g, 30)
+        threading.Timer(0.3, lambda: setattr(job, "cancelled", True)).start()  # deadline hits while the agent runs
+        o = ex._work(job)
+>       assert not o.ok and not marker.exists(), "verify started after the job was cancelled"
+E       AssertionError: verify started after the job was cancelled
+E       assert (not True)
+E        +  where True = Outcome(dispatch_id='7ba479f860', ok=True, error='', summary='', kind='').ok
+
+tests/test_s026.py:64: AssertionError
+__________________ test_s03_task_deadline_marks_job_cancelled __________________
+
+    def test_s03_task_deadline_marks_job_cancelled():
+        store, clock = Store(), [0.0]
+        ex = FEx(hang=True)
+        c = Coordinator.start(store, "g", Config(agents=("a",), default_agent="a", task_deadline=50, max_attempts=1),
+                              ex, FWS(), FBrain(), runner=Inline(), clock=lambda: clock[0], **QUIET)
+        for _ in range(20):
+            clock[0] += 10
+            if c.tick():
+                break
+>       assert ex.jobs and all(getattr(j, "cancelled", False) for j in ex.jobs)
+E       AssertionError: assert ([Job(dispatch_id='c8924479d8', task_id='f227c442.a', agent='a', prompt='You are one worker in an automated multi-AI bu...nished, print a 1-3 sentence summary of what you changed as your final output.', readonly=False, path='/x', branch='')] and False)
+E        +  where [Job(dispatch_id='c8924479d8', task_id='f227c442.a', agent='a', prompt='You are one worker in an automated multi-AI bu...nished, print a 1-3 sentence summary of what you changed as your final output.', readonly=False, path='/x', branch='')] = <test_r024.FEx object at 0x7fdf20abe710>.jobs
+E        +  and   False = all(<generator object test_s03_task_deadline_marks_job_cancelled.<locals>.<genexpr> at 0x7fdf2095d7e0>)
+
+tests/test_s026.py:77: AssertionError
+_______________________ test_s04_git_output_is_complete ________________________
+
+tmp_path = PosixPath('/tmp/pytest-of-root/pytest-289/test_s04_git_output_is_complet0')
+
+    def test_s04_git_output_is_complete(tmp_path):
+        repo = make_repo(tmp_path)
+        big = "x" * (3 * 1024 * 1024)
+        (tmp_path / "repo" / "big.txt").write_text(big)
+        git("add", ".", cwd=repo)
+        git("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "big", cwd=repo)
+        g = Git(repo)
+>       assert g.g("show", "HEAD:big.txt") == big
+E       AssertionError: assert '[2097152 ear...xxxxxxxxxxxxx' == 'xxxxxxxxxxxx...xxxxxxxxxxxxx'
+E         
+E         - xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx...
+E         
+E         ...Full output truncated (3 lines hidden), use '-vv' to show
+
+tests/test_s026.py:88: AssertionError
+_________________ test_s04_planner_json_survives_large_output __________________
+
+tmp_path = PosixPath('/tmp/pytest-of-root/pytest-289/test_s04_planner_json_survives0')
+
+    def test_s04_planner_json_survives_large_output(tmp_path):
+        from orca_lite.runtime import Brain
+        repo = make_repo(tmp_path)
+        g = Git(repo)
+        g.init("r")
+        plan = '{"tasks": [{"id": "a", "title": "a", "spec": "s", "deps": []}]}'
+        script = f"echo '{plan}'; head -c 3000000 /dev/zero | tr '\\0' '.'"  # JSON first, then lots of chatter
+        b = Brain({"x": {"cmd": ["sh", "-c", script]}}, "x", g, 30)
+>       assert b.plan("g", "x")[0]["id"] == "a"
+               ^^^^^^^^^^^^^^^^
+
+tests/test_s026.py:99: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+orca_lite/runtime.py:797: in plan
+    return self._call("planner", agent, prompt + self._feedback(feedback), check)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <orca_lite.runtime.Brain object at 0x7fdf20a6be00>, role = 'planner'
+agent = 'x'
+prompt = 'You are the planner of an automated multi-AI coding system working in this repository.\nBreak the GOAL into concrete,...d": "short_id", "title": "...", "spec": "precise instructions incl. files and acceptance", "deps": [], "agent": "x"}]}'
+check = <function Brain.plan.<locals>.check at 0x7fdf20958f40>
+
+    def _call(self, role, agent, prompt, check):
+        attempt = f"{role}-{uuid.uuid4().hex[:8]}"  # N05: an abandoned attempt can never touch the next one's dir
+        with self.git.scratch(attempt) as cwd:
+            rc, out = run_agent(self.agents[agent], prompt, cwd, self.timeouts.get(role, self.timeout),
+                                self.git.pid(attempt))
+        save_log(self.git.root, f"{role}-{agent}-{time.time_ns()}", out)  # never overwrite a previous attempt
+        cat = classify(rc, out)
+        if cat:
+            raise BrainError(cat, f"{agent} rc={rc}: {out.strip()[-300:]}")
+        try:
+            return check(extract_json(out))
+        except PlanError as e:
+            # R09: exit 0 + no usable JSON + an explicit refusal (quota/auth/permission...) is that refusal,
+            # not a formatting slip; without such evidence it stays bad_output (same AI retries)
+            why = explain_rc0(out)
+>           raise BrainError(why or "bad_output", f"{agent}: {e}" + (f" (output says: {why})" if why else "")) from None
+E           orca_lite.runtime.BrainError: [bad_output] x: no JSON object found in agent output
+
+orca_lite/runtime.py:786: BrainError
+______________ test_s05_syntax_error_mutant_is_invalid_not_caught ______________
+
+    def test_s05_syntax_error_mutant_is_invalid_not_caught():
+        m = _harness()
+>       res = m.run_one(("BAD", "mutant that does not even import", "orca_lite/plan.py",
+              ^^^^^^^^^
+                         "class PlanError(ValueError):", "class PlanError(ValueError:", "tests/test_props.py"))
+E       AttributeError: module 'mutations' has no attribute 'run_one'
+
+tests/test_s026.py:111: AttributeError
+_______________ test_s05_failing_baseline_is_reported_not_caught _______________
+
+tmp_path = PosixPath('/tmp/pytest-of-root/pytest-289/test_s05_failing_baseline_is_r0')
+
+    def test_s05_failing_baseline_is_reported_not_caught(tmp_path):
+        m = _harness()
+        t = tmp_path / "test_always_red.py"
+        t.write_text("def test_red():\n    assert False\n")
+>       res = m.run_one(("RED", "selection already fails without mutation", "orca_lite/plan.py",
+              ^^^^^^^^^
+                         "class PlanError(ValueError):", "class PlanError(ValueError):  # no-op", str(t)))
+E       AttributeError: module 'mutations' has no attribute 'run_one'
+
+tests/test_s026.py:120: AttributeError
+=========================== short test summary info ============================
+FAILED tests/test_s026.py::test_s01_resume_clears_old_phase_deadline - assert...
+FAILED tests/test_s026.py::test_s02_no_dispatch_after_terminal - AssertionErr...
+FAILED tests/test_s026.py::test_s03_cancelled_worker_never_commits_or_verifies
+FAILED tests/test_s026.py::test_s03_task_deadline_marks_job_cancelled - Asser...
+FAILED tests/test_s026.py::test_s04_git_output_is_complete - AssertionError: ...
+FAILED tests/test_s026.py::test_s04_planner_json_survives_large_output - orca...
+FAILED tests/test_s026.py::test_s05_syntax_error_mutant_is_invalid_not_caught
+FAILED tests/test_s026.py::test_s05_failing_baseline_is_reported_not_caught
+8 failed in 2.42s

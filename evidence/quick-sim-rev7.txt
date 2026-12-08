@@ -1,0 +1,27 @@
+== group 1: 1. A small goal runs to completion: planning -> 2 dependent tasks -> final review asks for a fix -> fix -> done.
+  [PASS] run completes
+  [PASS] all tasks + review fix-up present in result
+  [PASS] dependency order held (a starts before b)
+  [PASS] each task merged exactly once
+  [PASS] notification sent once
+  [PASS] report written in the external state dir
+  [PASS] project untouched: only the config is untracked
+== group 2: 2. Coordinator is SIGKILLed mid-run; the watchdog runs in a different environment (other HOME and
+  [PASS] watchdog in another env finds the same run and resumes it
+  [PASS] watchdog did NOT create a second state dir
+  [PASS] run completes after resume
+  [PASS] no task merged twice
+  [PASS] watchdog quiet once finished
+== group 3: 3. Where state goes for each repo layout, and that a second process agrees.
+  [PASS] plain: run completes
+  [PASS] plain: state outside project, pinned in .git
+  [PASS] worktree: run completes
+  [PASS] worktree: .git is a file and the pin is in the real git dir
+  [PASS] worktree: a process with another env finds the same state
+  [PASS] submodule: run completes
+  [PASS] submodule: pin in the sub's real git dir
+  [PASS] legacy: run completes
+  [PASS] legacy: state stays in <repo>/.orca-lite
+
+21/21 checks passed
+exit=0

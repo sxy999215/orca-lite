@@ -1,0 +1,48 @@
+CAUGHT  M5        resume always sets running (empty-plan success)
+          E               AssertionError: failure with no injected cause: no tasks
+CAUGHT  F01       -p heuristic rejects claude's default
+          E           orca_lite.cli.ConfigError: invalid config:
+CAUGHT  F02       planner call blocks the main loop
+          E               AssertionError: tick blocked on the planner
+CAUGHT  F03a      watchdog ignores a pending claim (double spawn)
+          E           AssertionError: assert {'4c6e80de': 'resumed'} == {}
+CAUGHT  F03b      no watchdog mutex
+          E   Failed: spawned
+CAUGHT  F04       planner/reviewer never switch AI
+          E               AssertionError: planner/reviewer did not switch to the fallback AI
+CAUGHT  F05       parent writes pidfile (crash window)
+          E       assert False
+CAUGHT  F06       force-start an agent when memory is short
+          E       AssertionError: started an agent while memory was short
+CAUGHT  F07       read-only task gets committed
+          E       AssertionError: agent x made no file changes. Output:
+CAUGHT  F08       unconfigured notification counted as sent
+          E       AssertionError: assert ('sent' == 'unconfigured'
+CAUGHT  INV4      delivered commit never finally verified
+          E       assert ([])
+CAUGHT  FENCE     stale instance may keep beating
+          E               Failed: DID NOT RAISE Superseded
+CAUGHT  SPAWN127  agent that cannot start crashes instead of failing
+          E                   FileNotFoundError: [Errno 2] No such file or directory: 'ghost-agent-not-installed'
+CAUGHT  R01a      verify in the merge worktree (edited files bless a bad commit)
+          E       AssertionError: verify passed on edited files while BAD content was committed
+CAUGHT  R01b      verify may modify tracked files
+          E       AssertionError: verify passed on edited files while BAD content was committed
+CAUGHT  R01c      final verify checks the worktree, not the commit
+          E       AssertionError: final verify passed because of a file that is not in the delivered commit
+CAUGHT  R02       merge verify runs while holding the git lock
+          E       AssertionError: main-thread git operations waited for the merge verify
+CAUGHT  R03a      stop leaves the recovery claim valid
+          E       AssertionError: assert ('b4faf55693e8' is None)
+CAUGHT  R03b      claim take-over ignores run status
+          E       AssertionError: assert (None is not None)
+CAUGHT  R03c      resume writes status back unconditionally
+          E       AssertionError: assert 'running' == 'stopped'
+CAUGHT  R04a      phase deadlines not enforced
+          E       AssertionError: assert ('planning' == 'failed'
+CAUGHT  R04b      late merge may still move the branch
+          E       assert (not True)
+CAUGHT  R05a      admission ignores in-flight reservations
+          E       assert (not True)
+CAUGHT  R05c      task reservation held across its own merge (self-deadlock)
+          E       AssertionError: None

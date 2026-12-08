@@ -1,0 +1,37 @@
+== [1] e2e: 1. A small goal runs to completion: planning -> 2 dependent tasks -> final review asks for a fix -> fix -> done.
+  [PASS] run completes
+  [PASS] all tasks + review fix-up present in result
+  [PASS] dependency order held (a starts before b)
+  [PASS] each task merged exactly once
+  [PASS] notification sent once
+  [PASS] report written in the external state dir
+  [PASS] project untouched: only the config is untracked
+== [1] e2e_diamond: 1b. Diamond DAG base -> (left, right) -> top; every dependent sees its deps' files.
+  [PASS] completed
+  [PASS] top starts only after BOTH left and right end
+  [PASS] left and right ran in parallel
+  [PASS] all 4 files merged
+== [1] e2e_mixed_failures: 1c. One run hits everything at once: fake completion, refusal (exit 0), hang, and a reviewer fix round.
+  [PASS] completed despite 3 kinds of failure
+  [PASS] every output incl. reviewer fix merged
+  [PASS] secretly broken file never merged
+  [PASS] no agent left running
+  [PASS] notified exactly once
+== [1] e2e_concurrency_cap: 1d. 6 independent tasks with max_concurrent=2: never more than 2 agents at once, but really parallel.
+  [PASS] completed
+  [PASS] peak concurrency is exactly 2
+  [PASS] 6 tasks merged once each
+== [1] e2e_hostile_goal: 1e. Goal text with shell metacharacters, quotes and Chinese: never executed, kept verbatim in the report.
+  [PASS] completed
+  [PASS] nothing in the goal was executed
+  [PASS] goal stored verbatim
+  [PASS] goal appears verbatim in report.md
+  [PASS] hook got status and rid
+== [1] e2e_two_runs_same_repo: 1f. Two runs one after the other in the same repo share one state dir and never mix.
+  [PASS] both runs completed
+  [PASS] separate result branches
+  [PASS] one state dir, two run dirs
+  [PASS] two notifications
+
+28/28 checks passed
+exit=0

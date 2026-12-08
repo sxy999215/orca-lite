@@ -1,0 +1,11 @@
+[project]
+name = "orca-lite"
+version = "0.3.0"
+requires-python = ">=3.11"
+description = "One command, many AIs, run until done."
+
+[project.scripts]
+orca-lite = "orca_lite.cli:main"
+
+[tool.setuptools]
+packages = ["orca_lite"]

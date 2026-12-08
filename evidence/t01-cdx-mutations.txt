@@ -1,0 +1,18 @@
+CAUGHT        T01a      check-then-spawn not atomic (cancel can slip between)
+          E       AssertionError: the agent was started after the job had been cancelled
+CAUGHT        T01b      started processes not registered with the job
+          E       assert (not True)
+CAUGHT        T01c      phase expiry does not cancel the attempt's token
+          E       AssertionError: assert (<orca_lite.coordinator.CancelToken object at 0x7fe2b55fa0f0> is not None and F
+MISSED        CDX1      parser glues first { .. last } (0.2.6 Codex echo failure)
+          
+CAUGHT        CDX2      echoed prompt example taken as the answer
+          E       Failed: DID NOT RAISE BrainError
+CAUGHT        CDX3      check greps a word instead of parsing JSON
+          E           AssertionError: OK   g: sh -c echo ORCA_OK  (rc=0)
+
+5/6 mutations caught, 1 MISSED
+CAUGHT        CDX1      parser glues first { .. last } (0.2.6 Codex echo failure)
+          E           json.decoder.JSONDecodeError: Extra data: line 3 column 1 (char 138)
+
+1/1 mutations caught

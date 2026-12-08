@@ -1,0 +1,116 @@
+FFFFF                                                                    [100%]
+=================================== FAILURES ===================================
+___________________ test_agent_crash_keeps_uncommitted_work ____________________
+
+tmp_path = PosixPath('/tmp/pytest-of-root/pytest-1185/test_agent_crash_keeps_uncommi0')
+
+    def test_agent_crash_keeps_uncommitted_work(tmp_path):
+        """The London case: the agent wrote an extractor, then failed before anything was committed."""
+        repo, rid, g, job = _setup(tmp_path)
+        o = Threads({"x": {"cmd": ["sh", "-c", "mkdir -p src && echo 'skip XObject' > src/Extract.kt; exit 3"]}},
+                    g, 30)._work(job)
+        assert not o.ok
+>       g.cleanup(job, salvage=f"[{o.kind}] {o.error[:80]}")
+E       TypeError: Git.cleanup() got an unexpected keyword argument 'salvage'
+
+tests/test_salvage.py:36: TypeError
+___________________ test_committed_but_rejected_work_is_kept ___________________
+
+tmp_path = PosixPath('/tmp/pytest-of-root/pytest-1185/test_committed_but_rejected_wo0')
+
+    def test_committed_but_rejected_work_is_kept(tmp_path):
+        repo, rid, g, job = _setup(tmp_path)
+        open(os.path.join(job.path, "a.kt"), "w").write("v1\n")
+        g.commit(job, "a")  # verify then rejects it
+        open(os.path.join(job.path, "b.kt"), "w").write("half done\n")  # plus uncommitted work on top
+>       g.cleanup(job, salvage="[verify] tests failed")
+E       TypeError: Git.cleanup() got an unexpected keyword argument 'salvage'
+
+tests/test_salvage.py:49: TypeError
+________________ test_nothing_kept_without_change_or_on_success ________________
+
+tmp_path = PosixPath('/tmp/pytest-of-root/pytest-1185/test_nothing_kept_without_chan0')
+
+    def test_nothing_kept_without_change_or_on_success(tmp_path):
+        repo, rid, g, job = _setup(tmp_path)
+>       g.cleanup(job, salvage="[timeout] nothing written")
+E       TypeError: Git.cleanup() got an unexpected keyword argument 'salvage'
+
+tests/test_salvage.py:56: TypeError
+_____________ test_ignored_files_skipped_and_nothing_else_touched ______________
+
+tmp_path = PosixPath('/tmp/pytest-of-root/pytest-1185/test_ignored_files_skipped_and0')
+
+    def test_ignored_files_skipped_and_nothing_else_touched(tmp_path):
+        repo, rid, g, job = _setup(tmp_path)
+        open(os.path.join(job.path, ".gitignore"), "w").write("build/\n")
+        os.makedirs(os.path.join(job.path, "build"))
+        open(os.path.join(job.path, "build", "huge.bin"), "w").write("x" * 1000)
+        open(os.path.join(job.path, "Main.kt"), "w").write("fun main() {}\n")
+        head = git("rev-parse", "HEAD", cwd=repo)
+>       g.cleanup(job, salvage="[nonzero] x")
+E       TypeError: Git.cleanup() got an unexpected keyword argument 'salvage'
+
+tests/test_salvage.py:72: TypeError
+_______________ test_end_to_end_failed_attempt_listed_in_report ________________
+
+tmp_path = PosixPath('/tmp/pytest-of-root/pytest-1185/test_end_to_end_failed_attempt0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7f5445c218c0>
+
+    def test_end_to_end_failed_attempt_listed_in_report(tmp_path, monkeypatch):
+        """flaky's first attempt writes BAD, verify rejects it, the retry succeeds: exactly that attempt is kept."""
+        from orca_lite.cli import main
+        monkeypatch.setenv("ORCA_LITE_STATE", str(tmp_path / "machine"))
+        repo = make_repo(tmp_path)
+        open(os.path.join(repo, "orca-lite.toml"), "w").write(f"""
+    [run]
+    admission_spacing = 0
+    min_free_mb = 0
+    agent_mem_mb = 0
+    verify = "! grep -rqs BAD --include=*.txt ."
+    [roles]
+    planner = "fake"
+    worker = "fake"
+    reviewer = "fake"
+    [agents.fake]
+    cmd = ["{sys.executable}", "{HERE}/fake_agent.py"]
+    env = {{ FAKE_STATE = "{tmp_path}/fs" }}
+    """)
+        try:
+            main(["--repo", repo, "run", "build stuff"])
+        except SystemExit:
+            pass
+        st = Store(os.path.join(state_root(repo), "state.db"))
+        rid = st.db.execute("SELECT id FROM runs").fetchone()[0]
+        assert st.run(rid)["status"] == "completed"
+        refs = _refs(repo, rid)
+>       assert len(refs) == 1 and refs[0].startswith(f"refs/orca-lite/failed/{rid}/b-"), refs
+E       AssertionError: []
+E       assert (0 == 1)
+E        +  where 0 = len([])
+
+tests/test_salvage.py:107: AssertionError
+----------------------------- Captured stdout call -----------------------------
+[run ec76f68c] started; if this process dies, `orca-lite watchdog` (cron) resumes it
+[run ec76f68c] planned 3 tasks
+  dispatch ec76f68c.a -> fake (attempt 1)
+  ec76f68c.a -> completed
+  dispatch ec76f68c.b -> fake (attempt 1)
+  ec76f68c.b -> ready ([verify] verify `! grep -rqs BAD --include=*.txt .` failed (rc=1):)
+  dispatch ec76f68c.b -> fake (attempt 2)
+  ec76f68c.b -> completed
+  dispatch ec76f68c.c -> fake (attempt 1)
+  ec76f68c.c -> completed
+[review 1] 1 follow-up tasks
+  dispatch ec76f68c.r1-docs -> fake (attempt 1)
+  ec76f68c.r1-docs -> completed
+[run ec76f68c] completed
+----------------------------- Captured stderr call -----------------------------
+!!! ec76f68c: on_finish not configured, nothing delivered
+=========================== short test summary info ============================
+FAILED tests/test_salvage.py::test_agent_crash_keeps_uncommitted_work - TypeE...
+FAILED tests/test_salvage.py::test_committed_but_rejected_work_is_kept - Type...
+FAILED tests/test_salvage.py::test_nothing_kept_without_change_or_on_success
+FAILED tests/test_salvage.py::test_ignored_files_skipped_and_nothing_else_touched
+FAILED tests/test_salvage.py::test_end_to_end_failed_attempt_listed_in_report
+5 failed in 15.44s

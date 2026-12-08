@@ -1,0 +1,39 @@
+== [3] layouts: 3. Where state goes for each repo layout, and that a second process agrees.
+  [PASS] plain: run completes
+  [PASS] plain: state outside project, pinned in .git
+  [PASS] worktree: run completes
+  [PASS] worktree: .git is a file and the pin is in the real git dir
+  [PASS] worktree: a process with another env finds the same state
+  [PASS] submodule: run completes
+  [PASS] submodule: pin in the sub's real git dir
+  [PASS] legacy: run completes
+  [PASS] legacy: state stays in <repo>/.orca-lite
+== [3] layout_odd_path: 3b. Repo dir name with spaces, Chinese, parentheses and a quote.
+  [PASS] completed
+  [PASS] state dir named after the project, outside it
+  [PASS] project untouched
+== [3] layout_symlink: 3c. Started through a symlink, crashed, resumed through the real path in another env: one state.
+  [PASS] symlink and real path map to one state dir
+  [PASS] resumed via the real path
+  [PASS] completed
+  [PASS] no state split
+== [3] layout_same_name_concurrent: 3d. Two different projects both called `app`, running at the same time.
+  [PASS] both completed
+  [PASS] distinct state dirs, both named app-*
+  [PASS] each state.db holds only its own run
+== [3] layout_worktrees_concurrent: 3e. Main checkout and two worktrees of ONE repository, all running at the same time.
+  [PASS] all three completed
+  [PASS] three distinct state dirs
+  [PASS] three result branches, each complete
+  [PASS] no checkout touched
+== [3] layout_bad_pin: 3f. Pin file damaged: empty, or pointing to a deleted dir. A run must still work.
+  [PASS] empty pin: run completes
+  [PASS] empty pin: rewritten
+  [PASS] pin to a deleted dir: recreated, run completes
+== [3] layout_worktree_crash: 3g. Crash inside a git worktree (.git is a file); watchdog with another env resumes it.
+  [PASS] resumed
+  [PASS] completed
+  [PASS] no state split
+
+29/29 checks passed
+exit=0
